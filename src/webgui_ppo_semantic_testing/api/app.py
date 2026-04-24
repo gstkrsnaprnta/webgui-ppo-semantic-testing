@@ -5,8 +5,17 @@ from __future__ import annotations
 from pathlib import Path
 
 from webgui_ppo_semantic_testing import __version__
-from webgui_ppo_semantic_testing.contracts.schemas import Run, RunCreate, Target, TargetCreate
-from webgui_ppo_semantic_testing.storage import Database, RunRepository, TargetRepository
+from webgui_ppo_semantic_testing.contracts.schemas import (
+    EvaluationReport,
+    EvaluationRequest,
+    Run,
+    RunCreate,
+    RunEvent,
+    Target,
+    TargetCreate,
+)
+from webgui_ppo_semantic_testing.evaluation import EvaluationService
+from webgui_ppo_semantic_testing.storage import ArtifactStore, Database, RunRepository, TargetRepository
 
 
 def create_app(
@@ -64,5 +73,21 @@ def create_app(
                 detail=f"run not found: {run_id}",
             )
         return run
+
+    @app.get("/api/v1/runs/{run_id}/events", response_model=list[RunEvent])
+    def get_run_events(run_id: str, cursor: int = 0, limit: int = 100) -> list[RunEvent]:
+        run = run_repository.get(run_id)
+        if run is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"run not found: {run_id}",
+            )
+        store = ArtifactStore(run.artifacts_dir)
+        return store.list_events(cursor=cursor, limit=limit)
+
+    @app.post("/api/v1/evaluations/compare", response_model=EvaluationReport)
+    def compare_evaluations(request: EvaluationRequest) -> EvaluationReport:
+        evaluator = EvaluationService(database)
+        return evaluator.build_report(request)
 
     return app

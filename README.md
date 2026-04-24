@@ -18,6 +18,8 @@ The repository is bootstrapped for the foundation phase described in `SYSTEM_REQ
 - PPO baseline with Stable-Baselines3, optional action masking, and checkpoint persistence
 - Rule-based stagnation detector with fixed-window signals for semantic recovery handoff
 - Semantic assistant with sanitized planning context, rule-engine recovery plans, and action-space mapping
+- Run-scoped JSONL logging, SQLite DB sinks, screenshot/DOM/state artifacts, and summary/manifest generation
+- Evaluation pipeline for relative coverage, failure dedup, baseline-vs-proposal deltas, and JSON/Markdown/CSV reports
 
 ## Python environment
 
@@ -48,6 +50,8 @@ webgui-ppo env-smoke configs/targets/demo_target.json
 webgui-ppo ppo-smoke configs/targets/demo_target.json configs/experiments/ppo_baseline_smoke.json
 webgui-ppo stagnation-smoke configs/targets/demo_target.json
 webgui-ppo semantic-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json
+webgui-ppo artifact-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json
+webgui-ppo evaluate-runs --db-path artifacts/system.db --target-id demo_target
 webgui-ppo serve-api
 ```
 
@@ -90,7 +94,7 @@ scripts/
 - YAML config support is optional and activates automatically when `PyYAML` is installed.
 - WebDriver integration currently targets local Chrome/Chromium, Firefox, and Edge through Selenium 4.
 - Implicit wait is intentionally fixed to `0` and page synchronization is handled with explicit waits.
-- Browser control, DOM extraction, the Gymnasium environment builder, PPO baseline training, stagnation detection, and the semantic assistant are now bootstrapped; logging, storage, and artifacts are the next milestone.
+- Browser control, DOM extraction, the Gymnasium environment builder, PPO baseline training, stagnation detection, semantic recovery, run-scoped artifact capture, and the evaluation pipeline are now bootstrapped; the next milestone is the experiment runner.
 
 ## Browser smoke test
 
@@ -193,4 +197,51 @@ Helpful overrides:
 webgui-ppo semantic-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json --window-size 4
 webgui-ppo semantic-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json --no-new-state-steps 2 --no-new-element-steps 2
 webgui-ppo semantic-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json --failed-action-ratio-threshold 0.3
+```
+
+## Artifact smoke test
+
+Use this to run the environment with SQLite event sinks and artifact capture enabled. The command creates a `Run`, writes `events.jsonl`, stores normalized DB rows, and saves screenshot/DOM/state artifacts plus `summary.json` and `manifest.json`.
+
+```bash
+source .venv/bin/activate
+webgui-ppo artifact-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json --steps 4
+```
+
+Helpful overrides:
+
+```bash
+webgui-ppo artifact-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json --db-path artifacts/system.db
+webgui-ppo artifact-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json --artifacts-root artifacts
+webgui-ppo artifact-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json --window-size 4 --no-new-state-steps 2 --no-new-element-steps 2
+```
+
+API note:
+
+```bash
+curl "http://127.0.0.1:8000/api/v1/runs/<run_id>/events?cursor=0&limit=20"
+```
+
+## Evaluation pipeline
+
+Use this to aggregate completed runs, compute relative coverage and failure metrics, then write JSON/Markdown/CSV comparison reports.
+
+```bash
+source .venv/bin/activate
+webgui-ppo evaluate-runs --db-path artifacts/system.db --target-id demo_target --output-dir artifacts/evaluations/demo_target_latest
+```
+
+Helpful overrides:
+
+```bash
+webgui-ppo evaluate-runs --db-path artifacts/system.db --run-id run_abc123 --run-id run_def456
+webgui-ppo evaluate-runs --db-path artifacts/system.db --target-id demo_target --baseline-variant ppo --proposal-variant ppo_semantic
+```
+
+API note:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/evaluations/compare \
+  -H 'Content-Type: application/json' \
+  -d '{"target_id":"demo_target","baseline_variant":"ppo","proposal_variant":"ppo_semantic"}'
 ```

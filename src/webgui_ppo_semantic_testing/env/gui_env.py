@@ -155,6 +155,11 @@ class GUIEnv(gym.Env):
         self._snapshot = None
         self._action_map = None
 
+    def current_driver(self):
+        if self._session is None:
+            raise RuntimeError("environment has no active browser session")
+        return self._session.driver
+
     def render(self):
         if self._snapshot is None:
             return None
@@ -252,9 +257,17 @@ class GUIEnv(gym.Env):
             "title": snapshot.title,
             "fingerprint": snapshot.fingerprint,
             "page_stats": snapshot.metadata.get("page_stats", {}) if isinstance(snapshot.metadata, dict) else {},
-            "action": action.to_info() if action else None,
+            "action": (
+                {
+                    **action.to_info(),
+                    "latency_ms": action_result.latency_ms if action_result else None,
+                }
+                if action
+                else None
+            ),
             "action_success": action_result.success if action_result else None,
             "action_error_type": action_result.error_type if action_result else None,
+            "action_error_message": action_result.error_message if action_result else None,
             "new_state": reward_outcome.new_state if reward_outcome else True,
             "new_element": reward_outcome.new_element if reward_outcome else False,
             "meaningful_transition": reward_outcome.meaningful_transition if reward_outcome else False,

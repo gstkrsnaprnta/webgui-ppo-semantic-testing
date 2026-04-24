@@ -120,6 +120,29 @@ class RunRepository:
         )
         return Run.model_validate(payload)
 
+    def list(
+        self,
+        *,
+        target_id: str | None = None,
+        variants: list[str] | None = None,
+    ) -> list[Run]:
+        sql = "SELECT id FROM runs"
+        clauses: list[str] = []
+        parameters: list[object] = []
+        if target_id is not None:
+            clauses.append("target_id = ?")
+            parameters.append(target_id)
+        if variants:
+            placeholders = ", ".join("?" for _ in variants)
+            clauses.append(f"variant IN ({placeholders})")
+            parameters.extend(variants)
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY started_at ASC"
+
+        rows = self.database.fetchall(sql, tuple(parameters))
+        return [self.get(row["id"]) for row in rows if row["id"]]
+
     def update_status(self, run_id: str, status: RunStatus) -> Run:
         ended_at = utc_now() if status in {RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.STOPPED} else None
         self.database.execute(

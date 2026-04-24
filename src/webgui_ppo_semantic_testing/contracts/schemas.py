@@ -343,6 +343,184 @@ class RunEvent(StrictModel):
     errors: list[str] = Field(default_factory=list)
 
 
+class ArtifactManifest(StrictModel):
+    run_id: str = Field(pattern=SLUG_PATTERN)
+    artifacts_dir: str = Field(min_length=1)
+    events_path: str = Field(min_length=1)
+    summary_path: str = Field(min_length=1)
+    screenshots_dir: str = Field(min_length=1)
+    dom_dir: str = Field(min_length=1)
+    states_dir: str = Field(min_length=1)
+    semantic_dir: str = Field(min_length=1)
+    latest_screenshot_path: str | None = None
+    latest_dom_path: str | None = None
+    latest_state_path: str | None = None
+
+
+class RunSummary(StrictModel):
+    run_id: str = Field(pattern=SLUG_PATTERN)
+    target_id: str = Field(pattern=SLUG_PATTERN)
+    variant: RunVariant
+    status: RunStatus
+    total_steps: int = Field(default=0, ge=0)
+    unique_states: int = Field(default=0, ge=0)
+    unique_urls: int = Field(default=0, ge=0)
+    semantic_calls: int = Field(default=0, ge=0)
+    stagnation_events: int = Field(default=0, ge=0)
+    failures: int = Field(default=0, ge=0)
+    checkpoints: int = Field(default=0, ge=0)
+    started_at: datetime = Field(default_factory=utc_now)
+    ended_at: datetime | None = None
+    artifacts_dir: str = Field(min_length=1)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class EvaluationRequest(StrictModel):
+    run_ids: list[str] = Field(default_factory=list)
+    target_id: str | None = Field(default=None, pattern=SLUG_PATTERN)
+    baseline_variant: RunVariant = RunVariant.PPO
+    proposal_variant: RunVariant = RunVariant.PPO_SEMANTIC
+
+    @model_validator(mode="after")
+    def validate_scope(self) -> "EvaluationRequest":
+        if not self.run_ids and self.target_id is None:
+            raise ValueError("either run_ids or target_id must be provided")
+        return self
+
+
+class EvaluationRunMetrics(StrictModel):
+    run_id: str = Field(pattern=SLUG_PATTERN)
+    target_id: str = Field(pattern=SLUG_PATTERN)
+    variant: RunVariant
+    seed: int = Field(ge=0)
+    status: RunStatus
+    total_steps: int = Field(default=0, ge=0)
+    unique_states: int = Field(default=0, ge=0)
+    unique_elements: int = Field(default=0, ge=0)
+    unique_app_failures: int = Field(default=0, ge=0)
+    semantic_calls: int = Field(default=0, ge=0)
+    stagnation_events: int = Field(default=0, ge=0)
+    stagnation_rate: float = Field(default=0.0, ge=0.0)
+    escape_success_rate: float | None = Field(default=None, ge=0.0, le=1.0)
+    action_success_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+    crash_free: bool = False
+    state_fingerprints: list[str] = Field(default_factory=list)
+    element_fingerprints: list[str] = Field(default_factory=list)
+    failure_groups: list[str] = Field(default_factory=list)
+
+
+class EvaluationVariantMetrics(StrictModel):
+    target_id: str = Field(pattern=SLUG_PATTERN)
+    variant: RunVariant
+    seeds: int = Field(default=0, ge=0)
+    run_ids: list[str] = Field(default_factory=list)
+    unique_states_mean: float = Field(default=0.0, ge=0.0)
+    unique_states_std: float = Field(default=0.0, ge=0.0)
+    relative_coverage: float = Field(default=0.0, ge=0.0, le=1.0)
+    unique_elements: int = Field(default=0, ge=0)
+    unique_app_failures: int = Field(default=0, ge=0)
+    stagnation_rate: float = Field(default=0.0, ge=0.0)
+    escape_success_rate: float | None = Field(default=None, ge=0.0, le=1.0)
+    action_success_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+    crash_free_runs: float = Field(default=0.0, ge=0.0, le=1.0)
+    semantic_calls: int = Field(default=0, ge=0)
+    total_steps: int = Field(default=0, ge=0)
+
+
+class EvaluationMetricDelta(StrictModel):
+    metric: str = Field(min_length=1)
+    baseline: float | None = None
+    proposal: float | None = None
+    delta_absolute: float | None = None
+    delta_percent: float | None = None
+    decision: str = Field(default="monitor", min_length=1)
+
+
+class EvaluationTargetReport(StrictModel):
+    target_id: str = Field(pattern=SLUG_PATTERN)
+    total_runs: int = Field(default=0, ge=0)
+    global_unique_states: int = Field(default=0, ge=0)
+    global_unique_elements: int = Field(default=0, ge=0)
+    variants: list[EvaluationVariantMetrics] = Field(default_factory=list)
+    deltas: list[EvaluationMetricDelta] = Field(default_factory=list)
+
+
+class EvaluationReport(StrictModel):
+    generated_at: datetime = Field(default_factory=utc_now)
+    request: EvaluationRequest
+    total_runs: int = Field(default=0, ge=0)
+    run_metrics: list[EvaluationRunMetrics] = Field(default_factory=list)
+    targets: list[EvaluationTargetReport] = Field(default_factory=list)
+
+
+class ExperimentWarmupMode(str, Enum):
+    BROWSER = "browser"
+    ENV = "env"
+
+
+class ExperimentWarmupConfig(StrictModel):
+    enabled: bool = True
+    mode: ExperimentWarmupMode = ExperimentWarmupMode.ENV
+    steps: int = Field(default=1, ge=1, le=16)
+
+
+class ExperimentVariantSpec(StrictModel):
+    variant: RunVariant
+    run_config_path: str = Field(min_length=1)
+    total_timesteps: int | None = Field(default=None, ge=1)
+    rollout_steps: int | None = Field(default=None, ge=1)
+    checkpoint_name: str | None = Field(default=None, min_length=1)
+
+
+class ExperimentTargetSpec(StrictModel):
+    target_config_path: str = Field(min_length=1)
+    variants: list[ExperimentVariantSpec] = Field(default_factory=list, min_length=1)
+
+
+class ExperimentExecutionConfig(StrictModel):
+    seeds: list[int] = Field(default_factory=lambda: [42], min_length=1)
+    evaluate_after_run: bool = True
+    default_rollout_steps: int = Field(default=8, ge=1)
+    evaluation_output_subdir: str = Field(default="latest", min_length=1)
+
+    @field_validator("seeds")
+    @classmethod
+    def validate_seeds(cls, value: list[int]) -> list[int]:
+        normalized = list(dict.fromkeys(int(item) for item in value))
+        if any(item < 0 for item in normalized):
+            raise ValueError("seeds must be >= 0")
+        return normalized
+
+
+class ExperimentPlan(StrictModel):
+    name: str = Field(pattern=SLUG_PATTERN)
+    targets: list[ExperimentTargetSpec] = Field(default_factory=list, min_length=1)
+    warmup: ExperimentWarmupConfig = Field(default_factory=ExperimentWarmupConfig)
+    execution: ExperimentExecutionConfig = Field(default_factory=ExperimentExecutionConfig)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class ExperimentRunResult(StrictModel):
+    run_id: str = Field(pattern=SLUG_PATTERN)
+    target_id: str = Field(pattern=SLUG_PATTERN)
+    variant: RunVariant
+    seed: int = Field(ge=0)
+    status: RunStatus
+    artifacts_dir: str = Field(min_length=1)
+    summary_path: str | None = None
+    checkpoint_path: str | None = None
+    evaluation_json_path: str | None = None
+
+
+class ExperimentPlanResult(StrictModel):
+    plan_name: str = Field(pattern=SLUG_PATTERN)
+    started_at: datetime = Field(default_factory=utc_now)
+    completed_at: datetime | None = None
+    run_results: list[ExperimentRunResult] = Field(default_factory=list)
+    evaluation_output_dirs: list[str] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class CheckpointMeta(StrictModel):
     checkpoint_id: str = Field(min_length=1)
     run_id: str = Field(pattern=SLUG_PATTERN)
@@ -366,6 +544,12 @@ SCHEMA_REGISTRY: dict[str, type[BaseModel]] = {
     "SemanticPlanRequest": SemanticPlanRequest,
     "SemanticPlanResponse": SemanticPlanResponse,
     "RunEvent": RunEvent,
+    "ArtifactManifest": ArtifactManifest,
+    "RunSummary": RunSummary,
+    "EvaluationRequest": EvaluationRequest,
+    "EvaluationReport": EvaluationReport,
+    "ExperimentPlan": ExperimentPlan,
+    "ExperimentPlanResult": ExperimentPlanResult,
 }
 
 
