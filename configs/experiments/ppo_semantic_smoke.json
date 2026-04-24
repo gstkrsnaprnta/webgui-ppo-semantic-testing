@@ -1,0 +1,33 @@
+{
+  "target_id": "demo_target",
+  "variant": "ppo_semantic",
+  "seed": 42,
+  "browser": "chrome",
+  "headless": true,
+  "budget": {
+    "max_steps": 50,
+    "max_minutes": 5
+  },
+  "ppo_config": {
+    "algo": "ppo",
+    "use_action_mask": true,
+    "learning_rate": 0.0003,
+    "n_steps": 2048,
+    "batch_size": 64,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "vf_coef": 0.5
+  },
+  "semantic_config": {
+    "enabled": true,
+    "provider": "rule_engine",
+    "mode": "on_stagnation_only",
+    "cooldown_steps": 8,
+    "timeout_ms": 5000
+  },
+  "metadata": {
+    "purpose": "bootstrap_validation"
+  }
+}

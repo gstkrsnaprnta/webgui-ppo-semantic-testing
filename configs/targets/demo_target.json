@@ -1,0 +1,19 @@
+{
+  "id": "demo_target",
+  "name": "Demo Target",
+  "base_url": "https://example.com",
+  "start_url": "https://example.com",
+  "allowed_domains": [
+    "example.com"
+  ],
+  "browser": "chrome",
+  "headless": true,
+  "auth_mode": "none",
+  "tags": [
+    "smoke",
+    "demo"
+  ],
+  "metadata": {
+    "purpose": "foundation_smoke"
+  }
+}
