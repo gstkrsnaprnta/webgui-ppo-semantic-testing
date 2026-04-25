@@ -6,7 +6,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from webgui_ppo_semantic_testing.contracts.schemas import RunCreate, TargetCreate, export_json_schemas
+from webgui_ppo_semantic_testing.contracts.schemas import (
+    ExperimentPlan,
+    RunCreate,
+    TargetCreate,
+    export_json_schemas,
+)
 
 try:
     import yaml
@@ -50,6 +55,12 @@ def load_run_config(path: str | Path) -> RunCreate:
     """Load and validate run configuration."""
 
     return RunCreate.model_validate(_read_mapping(path))
+
+
+def load_experiment_plan(path: str | Path) -> ExperimentPlan:
+    """Load and validate an experiment plan."""
+
+    return ExperimentPlan.model_validate(_read_mapping(path))
 
 
 def export_schemas(output_path: str | Path | None = None) -> dict[str, dict[str, Any]]:

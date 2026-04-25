@@ -1,0 +1,34 @@
+{
+  "name": "demo_experiment_smoke",
+  "targets": [
+    {
+      "target_config_path": "../targets/demo_target.json",
+      "variants": [
+        {
+          "variant": "ppo",
+          "run_config_path": "ppo_baseline_smoke.json",
+          "rollout_steps": 4
+        },
+        {
+          "variant": "ppo_semantic",
+          "run_config_path": "ppo_semantic_smoke.json",
+          "rollout_steps": 4
+        }
+      ]
+    }
+  ],
+  "warmup": {
+    "enabled": true,
+    "mode": "env",
+    "steps": 1
+  },
+  "execution": {
+    "seeds": [42],
+    "evaluate_after_run": true,
+    "default_rollout_steps": 4,
+    "evaluation_output_subdir": "latest"
+  },
+  "metadata": {
+    "purpose": "experiment_runner_smoke"
+  }
+}

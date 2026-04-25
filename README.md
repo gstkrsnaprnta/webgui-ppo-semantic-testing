@@ -20,6 +20,7 @@ The repository is bootstrapped for the foundation phase described in `SYSTEM_REQ
 - Semantic assistant with sanitized planning context, rule-engine recovery plans, and action-space mapping
 - Run-scoped JSONL logging, SQLite DB sinks, screenshot/DOM/state artifacts, and summary/manifest generation
 - Evaluation pipeline for relative coverage, failure dedup, baseline-vs-proposal deltas, and JSON/Markdown/CSV reports
+- Experiment runner for target, variant, and seed matrices with automatic evaluation artifact generation
 
 ## Python environment
 
@@ -52,6 +53,7 @@ webgui-ppo stagnation-smoke configs/targets/demo_target.json
 webgui-ppo semantic-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json
 webgui-ppo artifact-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json
 webgui-ppo evaluate-runs --db-path artifacts/system.db --target-id demo_target
+webgui-ppo run-experiment configs/experiments/experiment_smoke.json
 webgui-ppo serve-api
 ```
 
@@ -76,6 +78,7 @@ src/webgui_ppo_semantic_testing/
   core/
   env/
   evaluation/
+  experiments/
   extractors/
   semantics/
   storage/
@@ -94,7 +97,7 @@ scripts/
 - YAML config support is optional and activates automatically when `PyYAML` is installed.
 - WebDriver integration currently targets local Chrome/Chromium, Firefox, and Edge through Selenium 4.
 - Implicit wait is intentionally fixed to `0` and page synchronization is handled with explicit waits.
-- Browser control, DOM extraction, the Gymnasium environment builder, PPO baseline training, stagnation detection, semantic recovery, run-scoped artifact capture, and the evaluation pipeline are now bootstrapped; the next milestone is the experiment runner.
+- Browser control, DOM extraction, the Gymnasium environment builder, PPO baseline training, stagnation detection, semantic recovery, run-scoped artifact capture, the evaluation pipeline, and the experiment runner are now bootstrapped for end-to-end research prototype runs.
 
 ## Browser smoke test
 
@@ -245,3 +248,22 @@ curl -X POST http://127.0.0.1:8000/api/v1/evaluations/compare \
   -H 'Content-Type: application/json' \
   -d '{"target_id":"demo_target","baseline_variant":"ppo","proposal_variant":"ppo_semantic"}'
 ```
+
+## Experiment runner
+
+Use this to execute an experiment plan across configured targets, variants, and seeds. The runner creates run records, captures artifacts, and writes evaluation reports for the generated runs.
+
+```bash
+source .venv/bin/activate
+webgui-ppo run-experiment configs/experiments/experiment_smoke.json --db-path artifacts/system.db --artifacts-root artifacts
+```
+
+Outputs:
+
+```text
+artifacts/<run_id>/
+artifacts/evaluations/<experiment_name>/<target_id>/latest/
+artifacts/experiments/<experiment_name>/experiment_result.json
+```
+
+Prototype note: `random`, `ppo`, and `ppo_semantic` are orchestrated as instrumented rollouts first. PPO checkpoint training remains available through `ppo-smoke`, while this runner prioritizes comparable end-to-end telemetry for research evaluation.

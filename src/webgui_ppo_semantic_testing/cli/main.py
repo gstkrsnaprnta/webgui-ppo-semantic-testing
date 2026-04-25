@@ -8,7 +8,12 @@ from pathlib import Path
 from time import perf_counter
 
 from webgui_ppo_semantic_testing.api import create_app
-from webgui_ppo_semantic_testing.config import export_schemas, load_run_config, load_target_config
+from webgui_ppo_semantic_testing.config import (
+    export_schemas,
+    load_experiment_plan,
+    load_run_config,
+    load_target_config,
+)
 from webgui_ppo_semantic_testing.contracts.schemas import (
     ActionSource,
     BrowserName,
@@ -20,6 +25,7 @@ from webgui_ppo_semantic_testing.contracts.schemas import (
 from webgui_ppo_semantic_testing.core import BrowserSessionError, WebDriverManager
 from webgui_ppo_semantic_testing.env import GUIEnv, GUIEnvConfig, UIActionType
 from webgui_ppo_semantic_testing.evaluation import EvaluationService, write_report_bundle
+from webgui_ppo_semantic_testing.experiments import ExperimentRunner
 from webgui_ppo_semantic_testing.extractors import DOMExtractionError, DOMExtractor
 from webgui_ppo_semantic_testing.semantics import (
     SemanticAssistant,
@@ -83,6 +89,18 @@ def _evaluate_runs(
             "output_paths": output_paths,
         }
     )
+
+
+def _run_experiment(
+    *,
+    plan_path: Path,
+    db_path: Path,
+    artifacts_root: Path,
+) -> None:
+    plan = load_experiment_plan(plan_path)
+    runner = ExperimentRunner(database_path=db_path, artifacts_root=artifacts_root)
+    result = runner.run_plan(plan, base_dir=plan_path.parent)
+    _emit(result.model_dump(mode="json"))
 
 
 def _init_db(db_path: Path) -> None:
@@ -966,6 +984,18 @@ if typer is not None:
             output_dir=output_dir,
         )
 
+    @app.command("run-experiment")
+    def run_experiment(
+        plan_path: Path,
+        db_path: Path = typer.Option(DEFAULT_DB_PATH, "--db-path"),
+        artifacts_root: Path = typer.Option(DEFAULT_ARTIFACTS_ROOT, "--artifacts-root"),
+    ) -> None:
+        _run_experiment(
+            plan_path=plan_path,
+            db_path=db_path,
+            artifacts_root=artifacts_root,
+        )
+
 
 def _build_argparse() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Bootstrap the research prototype.")
@@ -1076,6 +1106,11 @@ def _build_argparse() -> argparse.ArgumentParser:
         default=RunVariant.PPO_SEMANTIC.value,
     )
     evaluate_runs.add_argument("--output-dir", default="artifacts/evaluations/latest")
+
+    run_experiment = subparsers.add_parser("run-experiment")
+    run_experiment.add_argument("plan_path")
+    run_experiment.add_argument("--db-path", default=str(DEFAULT_DB_PATH))
+    run_experiment.add_argument("--artifacts-root", default=str(DEFAULT_ARTIFACTS_ROOT))
 
     return parser
 
@@ -1191,6 +1226,12 @@ def run() -> None:
             baseline_variant=RunVariant(args.baseline_variant),
             proposal_variant=RunVariant(args.proposal_variant),
             output_dir=Path(args.output_dir) if args.output_dir else None,
+        )
+    elif command == "run-experiment":
+        _run_experiment(
+            plan_path=Path(args.plan_path),
+            db_path=Path(args.db_path),
+            artifacts_root=Path(args.artifacts_root),
         )
     else:  # pragma: no cover - argparse enforces valid commands
         parser.error(f"unsupported command: {command}")
