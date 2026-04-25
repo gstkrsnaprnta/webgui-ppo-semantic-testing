@@ -54,6 +54,7 @@ webgui-ppo semantic-smoke configs/targets/demo_target.json configs/experiments/p
 webgui-ppo artifact-smoke configs/targets/demo_target.json configs/experiments/ppo_semantic_smoke.json
 webgui-ppo evaluate-runs --db-path artifacts/system.db --target-id demo_target
 webgui-ppo run-experiment configs/experiments/experiment_smoke.json
+python scripts/run_local_demo_experiment.py
 webgui-ppo serve-api
 ```
 
@@ -267,3 +268,35 @@ artifacts/experiments/<experiment_name>/experiment_result.json
 ```
 
 Prototype note: `random`, `ppo`, and `ppo_semantic` are orchestrated as instrumented rollouts first. PPO checkpoint training remains available through `ppo-smoke`, while this runner prioritizes comparable end-to-end telemetry for research evaluation.
+
+## Local demo target
+
+Use this deterministic target when you want a stable end-to-end Selenium validation that does not depend on an external website.
+
+```bash
+source .venv/bin/activate
+python scripts/run_local_demo_experiment.py
+```
+
+The validation script serves [local_targets/demo_app/index.html](local_targets/demo_app/index.html), runs `configs/experiments/local_demo_experiment_smoke.json`, and writes isolated outputs under:
+
+```text
+artifacts/local_demo/
+artifacts/local_demo_system.db
+```
+
+For manual browser smoke checks, start the target in one terminal:
+
+```bash
+source .venv/bin/activate
+python scripts/serve_local_demo.py --port 8765
+```
+
+Then run commands such as:
+
+```bash
+webgui-ppo browser-smoke configs/targets/local_demo_target.json
+webgui-ppo dom-smoke configs/targets/local_demo_target.json
+webgui-ppo env-smoke configs/targets/local_demo_target.json --steps 3
+webgui-ppo run-experiment configs/experiments/local_demo_experiment_smoke.json --db-path artifacts/local_demo_system.db --artifacts-root artifacts/local_demo
+```

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Local Demo Shop</title>
+    <style>
+      :root {
+        --ink: #172026;
+        --muted: #5f6b73;
+        --paper: #f6f2ea;
+        --panel: #ffffff;
+        --accent: #0f766e;
+        --accent-strong: #0b5f59;
+        --line: #d9d1c3;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          linear-gradient(135deg, rgba(15, 118, 110, 0.13), transparent 36%),
+          linear-gradient(315deg, rgba(116, 80, 35, 0.12), transparent 34%),
+          var(--paper);
+        font-family: Georgia, "Times New Roman", serif;
+      }
+
+      main {
+        width: min(980px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 40px 0;
+      }
+
+      header {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+        gap: 28px;
+        align-items: end;
+        min-height: 280px;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(42px, 8vw, 86px);
+        line-height: 0.92;
+        letter-spacing: 0;
+      }
+
+      p {
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.55;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 18px 48px rgba(37, 31, 24, 0.12);
+        padding: 22px;
+      }
+
+      .toolbar,
+      .product-grid,
+      .form-grid {
+        display: grid;
+        gap: 14px;
+      }
+
+      .toolbar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 28px;
+      }
+
+      button,
+      a.button {
+        min-height: 44px;
+        border: 1px solid var(--accent-strong);
+        border-radius: 6px;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 14px;
+        text-decoration: none;
+        font: 700 15px/1.2 Georgia, "Times New Roman", serif;
+      }
+
+      button.secondary,
+      a.button.secondary {
+        background: transparent;
+        color: var(--accent-strong);
+      }
+
+      input,
+      textarea,
+      select {
+        width: 100%;
+        min-height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 10px 12px;
+        font: 16px/1.3 Georgia, "Times New Roman", serif;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      section {
+        margin-top: 26px;
+      }
+
+      .product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .product {
+        min-height: 140px;
+      }
+
+      .status {
+        border-left: 4px solid var(--accent);
+        background: #e7f5f2;
+        color: var(--accent-strong);
+        padding: 12px 14px;
+        margin-top: 16px;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      @media (max-width: 760px) {
+        header,
+        .toolbar,
+        .product-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Local Demo Shop</h1>
+          <p>
+            A deterministic GUI target for WebDriver, DOM extraction, PPO rollout,
+            stagnation detection, semantic recovery, and evaluation pipeline checks.
+          </p>
+        </div>
+        <form id="login-form" class="panel" data-testid="login-form">
+          <label for="email">Email Address</label>
+          <input id="email" name="email" type="email" placeholder="tester@example.com" data-testid="email-input" />
+
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="Test123!Aa" data-testid="password-input" />
+
+          <button type="submit" data-testid="login-button">Sign In</button>
+          <p id="login-status" class="status" hidden>Signed in as tester@example.com</p>
+        </form>
+      </header>
+
+      <nav class="toolbar" aria-label="Primary demo actions">
+        <button type="button" data-testid="catalog-button" onclick="showSection('catalog')">Open Catalog</button>
+        <button type="button" class="secondary" data-testid="search-button" onclick="showSection('search')">Open Search</button>
+        <a class="button secondary" href="./checkout.html" data-testid="checkout-link">Checkout Page</a>
+      </nav>
+
+      <section id="catalog" class="panel" hidden>
+        <h2>Catalog</h2>
+        <div class="product-grid">
+          <article class="product panel">
+            <h3>Semantic Notebook</h3>
+            <button type="button" data-testid="add-notebook" onclick="addItem('Semantic Notebook')">Add Notebook</button>
+          </article>
+          <article class="product panel">
+            <h3>Coverage Compass</h3>
+            <button type="button" data-testid="add-compass" onclick="addItem('Coverage Compass')">Add Compass</button>
+          </article>
+          <article class="product panel">
+            <h3>Regression Lantern</h3>
+            <button type="button" data-testid="add-lantern" onclick="addItem('Regression Lantern')">Add Lantern</button>
+          </article>
+        </div>
+      </section>
+
+      <section id="search" class="panel" hidden>
+        <h2>Search</h2>
+        <label for="query">Search Query</label>
+        <input id="query" name="query" type="search" placeholder="semantic smoke test" data-testid="search-input" />
+        <button type="button" data-testid="run-search" onclick="runSearch()">Run Search</button>
+        <p id="search-status" class="status" hidden>Found 3 deterministic results</p>
+      </section>
+
+      <section id="cart" class="panel" aria-live="polite">
+        <h2>Cart</h2>
+        <p id="cart-status">Cart is empty</p>
+      </section>
+    </main>
+
+    <script>
+      const sections = ["catalog", "search"];
+      const cartItems = [];
+
+      document.getElementById("login-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        document.getElementById("login-status").hidden = false;
+      });
+
+      function showSection(sectionId) {
+        sections.forEach((id) => {
+          document.getElementById(id).hidden = id !== sectionId;
+        });
+      }
+
+      function addItem(name) {
+        cartItems.push(name);
+        document.getElementById("cart-status").textContent = `Cart has ${cartItems.length} item(s): ${cartItems.join(", ")}`;
+      }
+
+      function runSearch() {
+        document.getElementById("search-status").hidden = false;
+      }
+    </script>
+  </body>
+</html>

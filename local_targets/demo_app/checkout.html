@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Local Demo Checkout</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f6f2ea;
+        color: #172026;
+        font-family: Georgia, "Times New Roman", serif;
+      }
+
+      main {
+        width: min(760px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 42px 0;
+      }
+
+      .panel {
+        background: #fff;
+        border: 1px solid #d9d1c3;
+        border-radius: 8px;
+        padding: 24px;
+        box-shadow: 0 18px 48px rgba(37, 31, 24, 0.12);
+      }
+
+      h1 {
+        font-size: clamp(38px, 7vw, 72px);
+        line-height: 0.95;
+        margin: 0 0 18px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        margin-top: 14px;
+        font-weight: 700;
+      }
+
+      input,
+      textarea {
+        min-height: 42px;
+        border: 1px solid #d9d1c3;
+        border-radius: 6px;
+        padding: 10px 12px;
+        font: 16px/1.3 Georgia, "Times New Roman", serif;
+      }
+
+      button,
+      a {
+        min-height: 44px;
+        border: 1px solid #0b5f59;
+        border-radius: 6px;
+        background: #0f766e;
+        color: #fff;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 18px;
+        padding: 10px 14px;
+        text-decoration: none;
+        font: 700 15px/1.2 Georgia, "Times New Roman", serif;
+      }
+
+      a {
+        background: transparent;
+        color: #0b5f59;
+      }
+
+      .status {
+        border-left: 4px solid #0f766e;
+        background: #e7f5f2;
+        color: #0b5f59;
+        padding: 12px 14px;
+        margin-top: 16px;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="panel">
+      <h1>Checkout</h1>
+      <form id="checkout-form" data-testid="checkout-form">
+        <label for="name">Full Name</label>
+        <input id="name" name="name" type="text" placeholder="Test User" data-testid="name-input" />
+
+        <label for="address">Address</label>
+        <textarea id="address" name="address" placeholder="Jalan Test 123" data-testid="address-input"></textarea>
+
+        <button type="submit" data-testid="place-order">Place Order</button>
+        <a href="./index.html" data-testid="back-home">Back Home</a>
+      </form>
+      <p id="order-status" class="status" hidden>Order placed in the local demo app</p>
+    </main>
+
+    <script>
+      document.getElementById("checkout-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        document.getElementById("order-status").hidden = false;
+      });
+    </script>
+  </body>
+</html>

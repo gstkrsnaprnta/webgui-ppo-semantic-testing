@@ -1,0 +1,21 @@
+{
+  "id": "local_demo",
+  "name": "Local Demo Target",
+  "base_url": "http://127.0.0.1:8765",
+  "start_url": "http://127.0.0.1:8765/index.html",
+  "allowed_domains": [
+    "127.0.0.1:8765"
+  ],
+  "browser": "chrome",
+  "headless": true,
+  "auth_mode": "none",
+  "tags": [
+    "smoke",
+    "local",
+    "deterministic"
+  ],
+  "metadata": {
+    "purpose": "local_end_to_end_validation",
+    "serve_command": "python scripts/serve_local_demo.py --port 8765"
+  }
+}
